@@ -1,0 +1,455 @@
+{
+  "imports": [
+    "github.com/project-flogo/flow",
+    "github.com/project-flogo/contrib/activity/noop",
+    "github.com/tibco/flogo-general/src/app/General/activity/log",
+    "github.com/tibco/flogo-general/src/app/General/activity/mapper",
+    "github.com/project-flogo/contrib/activity/actreturn",
+    "github.com/tibco/flogo-general/src/app/General/trigger/timer",
+    "github.com/project-flogo/contrib/function/coerce",
+    "github.com/project-flogo/contrib/function/string"
+  ],
+  "name": "SampleFlogoApp",
+  "description": "${project.description}",
+  "version": "${project.version}",
+  "type": "flogo:app",
+  "appModel": "1.1.1",
+  "tags": [],
+  "triggers": [
+    {
+      "ref": "#timer",
+      "name": "tibco-wi-timer",
+      "description": "Simple Timer trigger",
+      "settings": {},
+      "id": "OnceUponATimer",
+      "handlers": [
+        {
+          "description": "Just do with one less I guess!",
+          "settings": {
+            "Scheduler Options": "Timer",
+            "Start Time": "",
+            "Repeating": false,
+            "Delayed Start": false,
+            "Time Interval": 1,
+            "Interval Unit": "Second",
+            "Cron Expression": "CRON_TZ=Europe/Amsterdam * * * * *"
+          },
+          "action": {
+            "ref": "github.com/project-flogo/flow",
+            "settings": {
+              "flowURI": "res://flow:MinOne"
+            },
+            "input": {
+              "input_number": 42
+            }
+          },
+          "name": "MinOne"
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "flow:PlusOne",
+      "data": {
+        "name": "PlusOne",
+        "description": "Adds one to your input shit!",
+        "links": [
+          {
+            "id": 1,
+            "from": "StartActivity",
+            "to": "LogMessage",
+            "type": "label",
+            "label": "StartActivity to LogMessage"
+          },
+          {
+            "id": 2,
+            "from": "LogMessage",
+            "to": "Mapper",
+            "type": "label",
+            "label": "LogMessage to Mapper"
+          },
+          {
+            "id": 3,
+            "from": "Mapper",
+            "to": "LogMessage1",
+            "type": "label",
+            "label": "Mapper to LogMessage1"
+          },
+          {
+            "id": 4,
+            "from": "LogMessage1",
+            "to": "MakeResult",
+            "type": "label",
+            "label": "LogMessage1 to Mapper1"
+          },
+          {
+            "id": 5,
+            "from": "MakeResult",
+            "to": "Return",
+            "type": "label",
+            "label": "Mapper1 to Return"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "StartActivity",
+            "name": "StartActivity",
+            "description": "NoOp Activity",
+            "activity": {
+              "ref": "#noop"
+            }
+          },
+          {
+            "id": "LogMessage",
+            "name": "LogMessage",
+            "description": "Simple Log Message Activity",
+            "activity": {
+              "ref": "#log",
+              "input": {
+                "Log Level": "INFO",
+                "flowInfo": false,
+                "message": "=string.concat(\"Got me input '\", coerce.toString($flow.input), \"' as input!\")",
+                "logLevel": ""
+              }
+            }
+          },
+          {
+            "id": "Mapper",
+            "name": "Mapper",
+            "description": "Mapper Activity",
+            "activity": {
+              "ref": "#mapper",
+              "input": {
+                "input": {
+                  "mapping": {
+                    "my_input": "=$flow.input - 1"
+                  }
+                }
+              },
+              "schemas": {
+                "input": {
+                  "input": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"my_input\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{ \"my_input\": 1234 }",
+                    "feSchemaMap": {}
+                  }
+                },
+                "output": {
+                  "output": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"my_input\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{\n  \"my_input\": 1234\n}",
+                    "feSchemaMap": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "LogMessage1",
+            "name": "LogMessage1",
+            "description": "Simple Log Message Activity",
+            "activity": {
+              "ref": "#log",
+              "input": {
+                "Log Level": "INFO",
+                "flowInfo": false,
+                "message": "=string.concat(\"more_output=\", coerce.toString($activity[Mapper].output.my_input))",
+                "logLevel": ""
+              }
+            }
+          },
+          {
+            "id": "MakeResult",
+            "name": "MakeResult",
+            "description": "Mapper Activity",
+            "activity": {
+              "ref": "#mapper",
+              "input": {
+                "input": {
+                  "mapping": {
+                    "a": "=$flow.input + 1",
+                    "b": "=$activity[Mapper].output.my_input"
+                  }
+                }
+              },
+              "schemas": {
+                "input": {
+                  "input": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\"},\"b\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{\"a\": 123, \"b\": 456}",
+                    "feSchemaMap": {}
+                  }
+                },
+                "output": {
+                  "output": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"a\":{\"type\":\"number\"},\"b\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{\n  \"a\": 123,\n  \"b\": 456\n}",
+                    "feSchemaMap": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "Return",
+            "name": "Return",
+            "description": "Simple Return Activity",
+            "activity": {
+              "ref": "#actreturn",
+              "settings": {
+                "mappings": {
+                  "output": "=$activity[MakeResult].output.a",
+                  "more_output": "=$activity[MakeResult].output.b"
+                }
+              }
+            }
+          }
+        ],
+        "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfSwiTG9nTWVzc2FnZSI6eyJ4IjoyNDUsInkiOjEwMX0sIk1hcHBlciI6eyJ4Ijo0OTksInkiOjEwMH0sIkxvZ01lc3NhZ2UxIjp7IngiOjc2MiwieSI6MTAyfSwiTWFrZVJlc3VsdCI6eyJ4IjoxMDM5LCJ5Ijo5OX0sIlJldHVybiI6eyJ4IjoxMzA2LCJ5Ijo5N319",
+        "metadata": {
+          "input": [
+            {
+              "name": "input",
+              "type": "float64"
+            }
+          ],
+          "output": [
+            {
+              "name": "output",
+              "type": "float64"
+            },
+            {
+              "name": "more_output",
+              "type": "float64"
+            }
+          ],
+          "fe_metadata": {
+            "input": "{ \"input\": 123 }",
+            "output": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"output\":{\"type\":\"number\"},\"more_output\":{\"type\":\"number\"}}}"
+          }
+        }
+      }
+    },
+    {
+      "id": "flow:MinOne",
+      "data": {
+        "note": {
+          "author": {
+            "name": "VS code user",
+            "userId": "vscode"
+          },
+          "content": "This flow is so flowy!",
+          "createAt": 1729856806030,
+          "lastUpdatedAt": 1729856806030,
+          "title": "Flow Note"
+        },
+        "name": "MinOne",
+        "description": "Just do with one less I guess!",
+        "links": [
+          {
+            "id": 1,
+            "from": "StartActivity",
+            "to": "PreCompute",
+            "type": "label",
+            "label": "StartActivity to PreCompute"
+          },
+          {
+            "id": 2,
+            "from": "PreCompute",
+            "to": "Compute",
+            "type": "label",
+            "label": "PreCompute to Mapper"
+          },
+          {
+            "id": 3,
+            "from": "Compute",
+            "to": "PostCompute",
+            "type": "label",
+            "label": "Mapper to Mapper1"
+          },
+          {
+            "id": 4,
+            "from": "PostCompute",
+            "to": "LogResult",
+            "type": "label",
+            "label": "PostCompute to LogMessage"
+          },
+          {
+            "id": 5,
+            "from": "LogResult",
+            "to": "Return",
+            "type": "label",
+            "label": "LogMessage to Return"
+          }
+        ],
+        "tasks": [
+          {
+            "id": "StartActivity",
+            "name": "StartActivity",
+            "description": "NoOp Activity",
+            "activity": {
+              "ref": "#noop"
+            }
+          },
+          {
+            "id": "PreCompute",
+            "name": "PreCompute",
+            "description": "Mapper Activity",
+            "activity": {
+              "ref": "#mapper",
+              "input": {
+                "input": {
+                  "mapping": {
+                    "value": "=$flow.input_number * -1"
+                  }
+                }
+              },
+              "schemas": {
+                "input": {
+                  "input": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{ \"value\": 1234 }",
+                    "feSchemaMap": {}
+                  }
+                },
+                "output": {
+                  "output": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{\n  \"value\": 1234\n}",
+                    "feSchemaMap": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "Compute",
+            "name": "Compute",
+            "description": "Mapper Activity",
+            "activity": {
+              "ref": "#mapper",
+              "input": {
+                "input": {
+                  "mapping": {
+                    "answer": "=$activity[PreCompute].output.value + 1"
+                  }
+                }
+              },
+              "schemas": {
+                "input": {
+                  "input": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{ \"answer\": 1234 }",
+                    "feSchemaMap": {}
+                  }
+                },
+                "output": {
+                  "output": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"answer\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{\n  \"answer\": 1234\n}",
+                    "feSchemaMap": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "PostCompute",
+            "name": "PostCompute",
+            "description": "Mapper Activity",
+            "activity": {
+              "ref": "#mapper",
+              "input": {
+                "input": {
+                  "mapping": {
+                    "result": "=$activity[Compute].output.answer * -1"
+                  }
+                }
+              },
+              "schemas": {
+                "input": {
+                  "input": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"result\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{ \"result\": 1234 }",
+                    "feSchemaMap": {}
+                  }
+                },
+                "output": {
+                  "output": {
+                    "type": "json",
+                    "value": "{\"$schema\":\"http://json-schema.org/draft-04/schema#\",\"type\":\"object\",\"properties\":{\"result\":{\"type\":\"number\"}}}",
+                    "fe_metadata": "{\n  \"result\": 1234\n}",
+                    "feSchemaMap": {}
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "LogResult",
+            "name": "LogResult",
+            "description": "Simple Log Message Activity",
+            "activity": {
+              "ref": "#log",
+              "input": {
+                "Log Level": "INFO",
+                "flowInfo": false,
+                "message": "=string.concat(\"I got me a: \", coerce.toString($activity[PostCompute].output.result))",
+                "logLevel": ""
+              }
+            }
+          },
+          {
+            "id": "Return",
+            "name": "Return",
+            "description": "Simple Return Activity",
+            "activity": {
+              "ref": "#actreturn",
+              "settings": {
+                "mappings": {
+                  "out_value": "=$activity[PostCompute].output.result"
+                }
+              }
+            }
+          }
+        ],
+        "fe_metadata": "eyJTdGFydEFjdGl2aXR5Ijp7IngiOjEwMCwieSI6MTAwfSwiUHJlQ29tcHV0ZSI6eyJ4IjoyOTQsInkiOjkxfSwiQ29tcHV0ZSI6eyJ4Ijo1OTYsInkiOjkyfSwiUG9zdENvbXB1dGUiOnsieCI6OTY2LCJ5Ijo5Mn0sIkxvZ1Jlc3VsdCI6eyJ4IjoxMTkxLCJ5Ijo5Nn0sIlJldHVybiI6eyJ4IjoxNDA4LCJ5Ijo4OH19",
+        "metadata": {
+          "input": [
+            {
+              "name": "input_number",
+              "type": "float64"
+            }
+          ],
+          "output": [
+            {
+              "name": "out_value",
+              "type": "float64"
+            }
+          ],
+          "fe_metadata": {
+            "input": "{ \"input_number\": 1234 }",
+            "output": "{ \"out_value\": 1234 }"
+          }
+        }
+      }
+    }
+  ],
+  "properties": [],
+  "connections": {},
+  "contrib": "W3sicmVmIjoiZ2l0aHViLmNvbS90aWJjby9mbG9nby1nZW5lcmFsL3NyYy9hcHAvR2VuZXJhbCIsImlkIjoiR2VuZXJhbCIsInZlcnNpb24iOiIxLjYuMiIsInRhZyI6IjEuNi4yLWIwMiIsIm5hbWUiOiJHZW5lcmFsIiwiczNsb2NhdGlvbiI6IlRpYmNvL0dlbmVyYWwiLCJpc1VzZXJFeHRlbnNpb24iOmZhbHNlfV0=",
+  "metadata": {
+    "endpoints": [],
+    "flogoVersion": "2.25.5"
+  }
+}
